@@ -8,8 +8,8 @@ CORE = {"items": [{"id": "divine", "name": "Divine Orb"}], "rates": {"exalted": 
 class Tests(unittest.TestCase):
     def test_exchange_skips_lines_without_name_or_value(self):
         data = {"core": CORE, "items": [{"id": "alch", "name": "Orb of Alchemy"}],
-                "lines": [{"id": "alch", "primaryValue": 0.004}, {"id": "unknown", "primaryValue": 5}, {"id": "alch", "primaryValue": None}]}
-        self.assertEqual(f.parse_exchange(data, "Currency"), [{"name": "Orb of Alchemy", "category": "Currency", "divine": 0.004}])
+                "lines": [{"id": "alch", "primaryValue": 0.004, "volumePrimaryValue": 0.01}, {"id": "unknown", "primaryValue": 5}, {"id": "alch", "primaryValue": None}]}
+        self.assertEqual(f.parse_exchange(data, "Currency"), [{"name": "Orb of Alchemy", "category": "Currency", "divine": 0.004, "traded": 2.5}])
 
     def test_converts_when_the_reference_currency_is_not_divine(self):
         core = {"items": [], "rates": {"divine": 0.01, "chaos": 0.1}, "primary": "exalted"}

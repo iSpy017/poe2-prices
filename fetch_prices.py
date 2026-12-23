@@ -44,7 +44,13 @@ def parse_exchange(data, category):
     divine = parse_rates(data["core"])[2]
     names = {i["id"]: i["name"] for i in data["items"] + data["core"]["items"]}
     return [
-        {"name": names[line["id"]], "category": category, "divine": line["primaryValue"] * divine}
+        {
+            "name": names[line["id"]],
+            "category": category,
+            "divine": line["primaryValue"] * divine,
+            # How many were traded, to tell a real price from one odd trade. poe.ninja gives the value traded.
+            "traded": round((line.get("volumePrimaryValue") or 0) / line["primaryValue"], 1),
+        }
         for line in data["lines"]
         if line.get("primaryValue") and line["id"] in names
     ]
