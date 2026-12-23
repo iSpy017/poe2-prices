@@ -19,6 +19,22 @@ class Tests(unittest.TestCase):
         line = f.parse_exchange({"core": core, "items": [{"id": "x", "name": "X"}], "lines": [{"id": "x", "primaryValue": 50}]}, "c")[0]
         self.assertAlmostEqual(line["divine"], 0.5)
 
+    def test_week_is_converted_with_each_days_rate(self):
+        def line(id, value, unit, *changes):
+            return {"id": id, "primaryValue": value, "maxVolumeCurrency": unit, "sparkline": {"data": list(changes)}}
+
+        data = {"core": CORE, "items": [{"id": i, "name": i} for i in ("chaos", "x", "gap", "odd")], "lines": [
+            line("chaos", 0.04, "divine", 0, 0, 0, 0, 0, 50, 100),
+            line("x", 0.4, "chaos", 0, 0, 0, 0, 0, 0, 0),
+            line("gap", 1, "divine", None, 0, 0, 0, 0, 0, 0),
+            line("odd", 1, "unknown", 0, 0, 0, 0, 0, 0, 0),
+        ]}
+        week = {i["name"]: i.get("week") for i in f.parse_exchange(data, "Currency", f.parse_units(data))}
+        self.assertEqual(week["chaos"], [0.02] * 6 + [0.03, 0.04])
+        self.assertEqual(week["x"], [0.2] * 6 + [0.3, 0.4])  # steady in chaos, so it rose with chaos
+        self.assertEqual(week["gap"], [1, None] + [1] * 6)
+        self.assertIsNone(week["odd"])
+
     def test_build_adds_the_reference_currencies(self):
         snapshot = f.build("Test", lambda path: {"core": CORE, "items": [], "lines": []})
         self.assertEqual([i["name"] for i in snapshot["items"]], ["Divine Orb", "Exalted Orb", "Chaos Orb"])
