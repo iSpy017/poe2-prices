@@ -70,8 +70,12 @@ jobs:
         run: |
           left=$(( STARTED + WAIT_MINUTES * 60 - $(date +%s) ))
           if [ "$left" -gt 0 ]; then sleep "$left"; fi
-          if [ "$(python3 age.py "$PRICES")" -lt "$FRESH_MINUTES" ]; then
-            echo "Another run refreshed the prices and will start the next one."
+          # Not the public address, which can be 5 minutes behind.
+          gh api "repos/$GITHUB_REPOSITORY/contents/prices.json?ref=prices" -H "Accept: application/vnd.github.raw" > now.json || true
+          newer=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/prices.yml/runs?per_page=30" \
+            --jq "[.workflow_runs[] | select(.event != \"schedule\" and .status != \"completed\" and .run_number > $GITHUB_RUN_NUMBER)] | length" || echo 0)
+          if [ "$newer" -gt 0 ] || [ "$(python3 age.py "file://$PWD/now.json")" -lt "$FRESH_MINUTES" ]; then
+            echo "Another run will start the next one."
           else
             for try in 1 2 3 4 5; do
               gh workflow run prices.yml --repo "$GITHUB_REPOSITORY" --ref main && exit
