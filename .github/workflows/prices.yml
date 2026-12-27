@@ -73,5 +73,9 @@ jobs:
           if [ "$(python3 age.py "$PRICES")" -lt "$FRESH_MINUTES" ]; then
             echo "Another run refreshed the prices and will start the next one."
           else
-            gh workflow run prices.yml --repo "$GITHUB_REPOSITORY" --ref main
+            for try in 1 2 3 4 5; do
+              gh workflow run prices.yml --repo "$GITHUB_REPOSITORY" --ref main && exit
+              sleep 60
+            done
+            exit 1
           fi
