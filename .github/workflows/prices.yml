@@ -15,6 +15,7 @@ permissions:
 env:
   PRICES: https://raw.githubusercontent.com/${{ github.repository }}/prices/prices.json
   FRESH_MINUTES: 25
+  WAIT_MINUTES: 30
 
 jobs:
   refresh:
@@ -56,22 +57,20 @@ jobs:
     needs: refresh
     if: ${{ !cancelled() && needs.refresh.outputs.started }}
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    # This environment has a wait timer of 30 minutes, set in the repository's settings. Waiting uses no runner.
-    environment: half-hour
+    timeout-minutes: 45
     permissions:
       contents: read
       actions: write
     steps:
       - uses: actions/checkout@v4
-      - name: Start the next run
+      - name: Wait, then start the next run
         env:
           GH_TOKEN: ${{ github.token }}
           STARTED: ${{ needs.refresh.outputs.started }}
         run: |
-          if [ $(( ($(date +%s) - STARTED) / 60 )) -lt "$FRESH_MINUTES" ]; then
-            echo "::warning::The half-hour environment has no wait timer, so the next run waits for the schedule."
-          elif [ "$(python3 age.py "$PRICES")" -lt "$FRESH_MINUTES" ]; then
+          left=$(( STARTED + WAIT_MINUTES * 60 - $(date +%s) ))
+          if [ "$left" -gt 0 ]; then sleep "$left"; fi
+          if [ "$(python3 age.py "$PRICES")" -lt "$FRESH_MINUTES" ]; then
             echo "Another run refreshed the prices and will start the next one."
           else
             gh workflow run prices.yml --repo "$GITHUB_REPOSITORY" --ref main
